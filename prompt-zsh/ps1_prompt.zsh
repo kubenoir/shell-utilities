@@ -1,10 +1,10 @@
-# Powerline-style prompt for zsh, the counterpart of powershell-for-bash.
+# Powerline-style prompt for zsh, the counterpart of prompt-bash.
 # One file for every user: root is detected and gets the red host segment.
-# Names from outside (directory, Git branch) are never evaluated, see _powershell_literal.
+# Names from outside (directory, Git branch) are never evaluated, see _kubenoir_literal.
 
 # Appends a segment to $line: background, foreground, text.
 # Uses $line, $last_bg, $arrow and $thin_arrow of the caller.
-_powershell_segment() {
+_kubenoir_segment() {
   if [[ $last_bg == "$1" ]]; then
     line+=$thin_arrow
   elif [[ -n $last_bg ]]; then
@@ -19,7 +19,7 @@ _powershell_segment() {
 # Makes a string safe for PROMPT. Puts the result into REPLY; $1 is the text, $2 names a global variable.
 # With PROMPT_SUBST the shell expands PROMPT, so PROMPT gets only a reference to that variable:
 # the value itself is not expanded again. Uses $subst and $bang of the caller.
-_powershell_literal() {
+_kubenoir_literal() {
   REPLY=${(V)1}
   REPLY=${REPLY//\%/%%}
   (( bang )) && REPLY=${REPLY//\!/!!}
@@ -30,7 +30,7 @@ _powershell_literal() {
 }
 
 # Puts the first line of a file into REPLY.
-_powershell_first_line() {
+_kubenoir_first_line() {
   REPLY=
   [[ -r $1 ]] && IFS= read -r REPLY < "$1"
   [[ -n $REPLY ]]
@@ -38,7 +38,7 @@ _powershell_first_line() {
 
 # Sets $branch, $modified, $staged and $conflicts of the caller; fails outside of a repository.
 # The text of $branch is what __git_ps1 prints by default.
-_powershell_git() {
+_kubenoir_git() {
   (( $+commands[git] )) || return 1
 
   local REPLY dir ref= label= state= step= total= both
@@ -68,15 +68,15 @@ _powershell_git() {
   # Operation in progress
   if [[ -d $dir/rebase-merge ]]; then
     state='|REBASE'
-    _powershell_first_line "$dir/rebase-merge/head-name" && label=${REPLY#refs/heads/}
-    _powershell_first_line "$dir/rebase-merge/msgnum" && step=$REPLY
-    _powershell_first_line "$dir/rebase-merge/end" && total=$REPLY
+    _kubenoir_first_line "$dir/rebase-merge/head-name" && label=${REPLY#refs/heads/}
+    _kubenoir_first_line "$dir/rebase-merge/msgnum" && step=$REPLY
+    _kubenoir_first_line "$dir/rebase-merge/end" && total=$REPLY
   elif [[ -d $dir/rebase-apply ]]; then
-    _powershell_first_line "$dir/rebase-apply/next" && step=$REPLY
-    _powershell_first_line "$dir/rebase-apply/last" && total=$REPLY
+    _kubenoir_first_line "$dir/rebase-apply/next" && step=$REPLY
+    _kubenoir_first_line "$dir/rebase-apply/last" && total=$REPLY
     if [[ -f $dir/rebase-apply/rebasing ]]; then
       state='|REBASE'
-      _powershell_first_line "$dir/rebase-apply/head-name" && label=${REPLY#refs/heads/}
+      _kubenoir_first_line "$dir/rebase-apply/head-name" && label=${REPLY#refs/heads/}
     elif [[ -f $dir/rebase-apply/applying ]]; then
       state='|AM'
     else
@@ -88,7 +88,7 @@ _powershell_git() {
     state='|CHERRY-PICKING'
   elif [[ -f $dir/REVERT_HEAD ]]; then
     state='|REVERTING'
-  elif _powershell_first_line "$dir/sequencer/todo"; then
+  elif _kubenoir_first_line "$dir/sequencer/todo"; then
     case $REPLY in
       (p[[:blank:]]*|pick[[:blank:]]*) state='|CHERRY-PICKING' ;;
       (revert[[:blank:]]*) state='|REVERTING' ;;
@@ -119,7 +119,7 @@ _powershell_git() {
   branch=$label$state
 }
 
-_powershell_precmd() {
+_kubenoir_precmd() {
   local code=$? # must stay the first command
   local subst=0 bang=0
   # Only here, because emulate resets the options of the user for this function
@@ -141,30 +141,30 @@ _powershell_precmd() {
     dir='~'
   else
     dir=${PWD:t}
-    _powershell_literal "${dir:-/}" _powershell_dir
+    _kubenoir_literal "${dir:-/}" _kubenoir_dir
     dir=$REPLY
   fi
 
-  _powershell_segment 234 250 ' %D{%H:%M:%S} '
-  _powershell_segment $host_bg 255 ' @%m '
-  _powershell_segment 24 255 " $dir "
-  [[ -w $PWD ]] || _powershell_segment 160 255 " $lock "
+  _kubenoir_segment 234 250 ' %D{%H:%M:%S} '
+  _kubenoir_segment $host_bg 255 ' @%m '
+  _kubenoir_segment 24 255 " $dir "
+  [[ -w $PWD ]] || _kubenoir_segment 160 255 " $lock "
 
   running=(${(M)${(v)jobstates}:#running:*})
-  (( $#running )) && _powershell_segment 93 255 " ⏎$#running "
+  (( $#running )) && _kubenoir_segment 93 255 " ⏎$#running "
 
-  if _powershell_git; then
-    _powershell_literal "$branch" _powershell_branch
-    _powershell_segment 234 255 " $branch_sign ($REPLY) "
-    _powershell_segment 255 24 " ✚$modified "
+  if _kubenoir_git; then
+    _kubenoir_literal "$branch" _kubenoir_branch
+    _kubenoir_segment 234 255 " $branch_sign ($REPLY) "
+    _kubenoir_segment 255 24 " ✚$modified "
     line+="%F{234}$thin_arrow%F{$staged_fg} ✔$staged "
     line+="%F{234}$thin_arrow%F{9} ✘$conflicts "
   fi
 
   if (( code == 0 )); then
-    _powershell_segment 234 255 ' $ '
+    _kubenoir_segment 234 255 ' $ '
   else
-    _powershell_segment 160 255 " \$ ⚑ $code "
+    _kubenoir_segment 160 255 " \$ ⚑ $code "
   fi
 
   PROMPT="$line%k%F{$last_bg}$arrow%f "
@@ -174,5 +174,5 @@ _powershell_precmd() {
 if [[ ${TERM-} != linux ]]; then
   zmodload zsh/parameter
   autoload -Uz add-zsh-hook
-  add-zsh-hook precmd _powershell_precmd
+  add-zsh-hook precmd _kubenoir_precmd
 fi
