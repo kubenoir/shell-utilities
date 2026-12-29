@@ -1,0 +1,112 @@
+---
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  schedule:
+    # Mondays: the external links, which must not block a pull request
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends python3-yaml zsh
+          .github/install_tools.sh "$RUNNER_TEMP/tools" shellcheck actionlint lychee
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+      # The Python of the system has PyYAML
+      - name: Check scripts, data files, the workflow and relative links
+        run: PATH="$RUNNER_TEMP/tools:/usr/bin:$PATH" tests/lint.sh
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history of every branch
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: .github/install_tools.sh "$RUNNER_TEMP/tools" gitleaks
+      - name: Scan the history
+        run: '"$RUNNER_TEMP/tools/gitleaks" git --redact --verbose --no-banner .'
+
+  shell:
+    name: Prompts, tmux and themes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the tested programs
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends bat fzf tmux zsh
+          .github/install_tools.sh "$RUNNER_TEMP/tools" shellcheck
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+      - name: Test the prompts
+        run: tests/prompt.sh
+      - name: Test tmux and the themes
+        run: tests/themes.sh
+
+  editors:
+    name: Vim and Neovim (${{ matrix.neovim }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest supported and the current release line
+        neovim: [nvim-0.12, nvim-0.13]
+    env:
+      NEOVIM: ${{ matrix.neovim }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the editors
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends vim
+          .github/install_tools.sh "$RUNNER_TEMP/tools" "$NEOVIM"
+      - name: Start the editors without and with the plugins
+        run: NVIM_PROGRAM="$RUNNER_TEMP/tools/$NEOVIM/bin/nvim" tests/editors.sh --plugins
+
+  external-links:
+    name: External links
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install lychee
+        run: .github/install_tools.sh "$RUNNER_TEMP/tools" lychee
+      # The sites of Alpine Linux refuse automated requests
+      - name: Check the external links
+        run: >-
+          git ls-files -z '*.md' | xargs -0 "$RUNNER_TEMP/tools/lychee" --scheme https --scheme http
+          --exclude '^https://(wiki|gitlab)\.alpinelinux\.org/' --max-concurrency 8 --max-retries 5
+          --accept '200..=204,429' --no-progress
