@@ -1,29 +1,29 @@
-# Midnight Commander skin
+# kubenoir: Midnight Commander skin
 
-Dark skin for Midnight Commander with the colours of [www.bereslaszlo.hu](https://www.bereslaszlo.hu): teal for the cursor, titles and active elements, amber for marked files, hotkeys and search matches, red for errors.
+`kubenoir` is a dark skin for Midnight Commander with the colours of [www.bereslaszlo.hu](https://www.bereslaszlo.hu): teal for the cursor, titles and active elements, amber for marked files, hotkeys and search matches, red for errors.
 
 | File | Colours | Terminal |
 |---|---|---|
-| `bereslaszlo.ini` | the exact colours of the site | true colour, with `COLORTERM=truecolor` or `COLORTERM=24bit` |
-| `bereslaszlo256.ini` | the nearest entries of the 256-colour palette | 256 colours, for example `TERM=xterm-256color` |
+| `kubenoir.ini` | the exact colours of the site | true colour, with `COLORTERM=truecolor` or `COLORTERM=24bit` |
+| `kubenoir256.ini` | the nearest entries of the 256-colour palette | 256 colours, for example `TERM=xterm-256color` |
 
 ## Prerequisites
 
 - Midnight Commander. Tested with 4.8.33 built with S-Lang; check yours with `mc --version`.
 - A UTF-8 locale and a font with box-drawing characters.
-- For `bereslaszlo.ini`, `echo $COLORTERM` must print `truecolor` or `24bit`. If it does not, mc shows an error and loads its default skin; use `bereslaszlo256.ini` instead.
+- For `kubenoir.ini`, `echo $COLORTERM` must print `truecolor` or `24bit`. If it does not, mc shows an error and loads its default skin; use `kubenoir256.ini` instead.
 
 ## Install for your user
 
 ```bash
 mkdir -p ~/.local/share/mc/skins
-cp ./bereslaszlo.ini ./bereslaszlo256.ini ~/.local/share/mc/skins/
+cp ./kubenoir.ini ./kubenoir256.ini ~/.local/share/mc/skins/
 ```
 
 Try it without changing any setting:
 
 ```bash
-mc -S bereslaszlo
+mc -S kubenoir
 ```
 
 `-S` applies only to that one mc process: `mcedit` and `mcview` started from its command line use the saved setting.
@@ -37,10 +37,10 @@ Use one of these:
 
   ```ini
   [Midnight-Commander]
-  skin=bereslaszlo
+  skin=kubenoir
   ```
 
-- **Environment variable:** `export MC_SKIN=bereslaszlo` in `~/.bashrc` or `~/.zshrc`. It takes precedence over the config file.
+- **Environment variable:** `export MC_SKIN=kubenoir` in `~/.bashrc` or `~/.zshrc`. It takes precedence over the config file.
 
 ## Root user
 
@@ -48,17 +48,17 @@ Use one of these:
 
 ```bash
 sudo mkdir -p /root/.local/share/mc/skins
-sudo cp ./bereslaszlo256.ini /root/.local/share/mc/skins/
+sudo cp ./kubenoir256.ini /root/.local/share/mc/skins/
 ```
 
-Then set `skin=bereslaszlo256` in root's `~/.config/mc/ini`, as above.
+Then set `skin=kubenoir256` in root's `~/.config/mc/ini`, as above.
 
 ## Remove
 
 Choose another skin in Options > Appearance and save the setup, remove `MC_SKIN` if you set it, then delete the files:
 
 ```bash
-rm ~/.local/share/mc/skins/bereslaszlo.ini ~/.local/share/mc/skins/bereslaszlo256.ini
+rm ~/.local/share/mc/skins/kubenoir.ini ~/.local/share/mc/skins/kubenoir256.ini
 ```
 
 ## Limits
