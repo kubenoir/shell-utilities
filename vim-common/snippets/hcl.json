@@ -1,0 +1,26 @@
+{
+  "terragrunt unit": {
+    "prefix": "tg",
+    "body": [
+      "include \"root\" {",
+      "  path = find_in_parent_folders(\"${1:root.hcl}\")",
+      "}",
+      "",
+      "terraform {",
+      "  source = \"${2:../../modules/name}\"",
+      "}",
+      "",
+      "inputs = {",
+      "  $0",
+      "}"
+    ]
+  },
+  "terragrunt dependency": {
+    "prefix": "dep",
+    "body": [
+      "dependency \"${1:vpc}\" {",
+      "  config_path = \"${2:../$1}\"",
+      "}"
+    ]
+  }
+}

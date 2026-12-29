@@ -1,0 +1,20 @@
+{
+  "strict script": {
+    "prefix": "strict",
+    "body": [
+      "#!/usr/bin/env bash",
+      "set -Eeuo pipefail",
+      "",
+      "$0"
+    ]
+  },
+  "usage function": {
+    "prefix": "usage",
+    "body": [
+      "usage() {",
+      "  printf 'Usage: %s %s\\n' \"\\${0##*/}\" \"${1:<argument>}\" >&2",
+      "  exit 2",
+      "}"
+    ]
+  }
+}

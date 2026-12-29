@@ -1,0 +1,16 @@
+{
+  "multi-stage image": {
+    "prefix": "multi",
+    "body": [
+      "FROM ${1:golang:1.25} AS build",
+      "WORKDIR /src",
+      "COPY . .",
+      "RUN ${2:go build -o /app .}",
+      "",
+      "FROM ${3:gcr.io/distroless/static:nonroot}",
+      "COPY --from=build /app /app",
+      "USER nonroot",
+      "ENTRYPOINT [\"/app\"]"
+    ]
+  }
+}

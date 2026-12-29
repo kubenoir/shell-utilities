@@ -1,0 +1,30 @@
+{
+  "declarative pipeline": {
+    "prefix": "pipeline",
+    "body": [
+      "pipeline {",
+      "    agent ${1:any}",
+      "    options {",
+      "        timeout(time: ${2:30}, unit: 'MINUTES')",
+      "    }",
+      "    stages {",
+      "        stage('${3:Build}') {",
+      "            steps {",
+      "                $0",
+      "            }",
+      "        }",
+      "    }",
+      "}"
+    ]
+  },
+  "stage": {
+    "prefix": "stage",
+    "body": [
+      "stage('${1:Name}') {",
+      "    steps {",
+      "        $0",
+      "    }",
+      "}"
+    ]
+  }
+}

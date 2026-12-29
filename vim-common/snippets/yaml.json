@@ -1,0 +1,48 @@
+{
+  "Kubernetes Deployment": {
+    "prefix": "deploy",
+    "body": [
+      "apiVersion: apps/v1",
+      "kind: Deployment",
+      "metadata:",
+      "  name: ${1:app}",
+      "spec:",
+      "  replicas: ${2:2}",
+      "  selector:",
+      "    matchLabels:",
+      "      app: $1",
+      "  template:",
+      "    metadata:",
+      "      labels:",
+      "        app: $1",
+      "    spec:",
+      "      containers:",
+      "        - name: $1",
+      "          image: ${3:registry.example.com/app:1.0.0}",
+      "          resources:",
+      "            requests:",
+      "              cpu: 100m",
+      "              memory: 128Mi",
+      "            limits:",
+      "              memory: 256Mi",
+      "          securityContext:",
+      "            allowPrivilegeEscalation: false",
+      "            runAsNonRoot: true"
+    ]
+  },
+  "Kubernetes Service": {
+    "prefix": "svc",
+    "body": [
+      "apiVersion: v1",
+      "kind: Service",
+      "metadata:",
+      "  name: ${1:app}",
+      "spec:",
+      "  selector:",
+      "    app: $1",
+      "  ports:",
+      "    - port: ${2:80}",
+      "      targetPort: ${3:8080}"
+    ]
+  }
+}

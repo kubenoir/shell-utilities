@@ -1,0 +1,14 @@
+{
+  "job": {
+    "prefix": "job",
+    "body": [
+      "${1:build}:",
+      "  stage: ${2:build}",
+      "  image: ${3:registry.example.com/builder:1.0.0}",
+      "  script:",
+      "    - $0",
+      "  rules:",
+      "    - if: \\$CI_PIPELINE_SOURCE == \"merge_request_event\""
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "play": {
+    "prefix": "play",
+    "body": [
+      "- name: ${1:Configure hosts}",
+      "  hosts: ${2:all}",
+      "  become: ${3:false}",
+      "  tasks:",
+      "    $0"
+    ]
+  },
+  "task": {
+    "prefix": "task",
+    "body": [
+      "- name: ${1:Do something}",
+      "  ${2:ansible.builtin.command}:",
+      "    $0"
+    ]
+  },
+  "block with rescue": {
+    "prefix": "block",
+    "body": [
+      "- name: ${1:Try}",
+      "  block:",
+      "    $0",
+      "  rescue:",
+      "    - name: ${2:Handle the failure}",
+      "      ansible.builtin.debug:",
+      "        msg: \"{{ ansible_failed_result.msg }}\""
+    ]
+  }
+}
