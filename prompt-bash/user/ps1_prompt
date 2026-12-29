@@ -14,6 +14,113 @@
 #                                shown if it is production or if KUBECONFIG is set
 #   KUBENOIR_PROMPT_TF=0         hide the Terraform workspace
 #   KUBENOIR_PROMPT_PROD="..."   words that mean production, default: prod production prd live
+#
+# Git: a repository can name programs in its own configuration, and Git starts them even for
+# a harmless question such as "what has changed". The prompt must not run them.
+#   KUBENOIR_PROMPT_GIT_STATE=0|1  never look for modified files / always, even if that runs the
+#                                  filters of the repository, and also look into submodules
+
+# Git without the programs of the repository: no file system monitor, no hooks, no signature
+# check, and no download of missing objects (the second variable is for Git before 2.45).
+_ps1_git() {
+  GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL='' command git --no-optional-locks -c core.fsmonitor= \
+    -c core.hooksPath=/dev/null -c log.showSignature=false "$@"
+}
+
+# Succeeds if looking for modified files would run a filter that the repository itself defines.
+# Filters in the settings of the user, such as those of Git LFS, are trusted.
+_ps1_git_has_filter() {
+  local names code=0 keys='^(filter\..*\.(clean|process)|lfs\.extension\..*)$'
+  # The C locale, because otherwise a name with an invalid character does not match
+  names=$(LC_ALL=C _ps1_git config --show-scope --name-only --get-regexp "$keys" 2>/dev/null) || code=$?
+  if [[ $code == 129 ]]; then
+    # Git before 2.26 cannot tell where a setting comes from
+    [[ -n $(LC_ALL=C _ps1_git config --name-only --get-regexp "$keys" 2>/dev/null) ]]
+    return
+  fi
+  [[ $'\n'$names == *$'\nlocal\t'* || $'\n'$names == *$'\nworktree\t'* ]]
+}
+
+# Prints the changed files, fails if that is not possible or not safe. With safe.bareRepository
+# a directory of a cloned repository cannot pretend to be a repository with its own settings.
+# This is not git diff, because that rewrites the index, which runs a hook.
+_ps1_git_status() {
+  local dir file
+  case ${KUBENOIR_PROMPT_GIT_STATE-} in
+    0) return 1 ;;
+    1) set -- ;;
+    *) ! _ps1_git_has_filter || return 1
+      # Git would run in the submodules too, with their settings
+      set -- --ignore-submodules=dirty ;;
+  esac
+  # Git reads these to the end, a link to a device or a pipe would block it
+  dir=$(_ps1_git rev-parse --git-dir 2>/dev/null) || return 1
+  for file in rebase-{merge,apply}/{head-name,onto} sequencer/todo BISECT_START {CHERRY_PICK,REVERT}_HEAD; do
+    file=$dir/$file
+    [[ ! -h $file && ( ! -e $file || -f $file ) ]] || return 1
+  done
+  _ps1_git -c safe.bareRepository=explicit status --porcelain=v2 --untracked-files=no "$@" 2>/dev/null
+}
+
+# __git_ps1 with the same precautions. Only for a subshell, because it replaces functions.
+_ps1_git_branch() {
+  # shellcheck disable=SC2329
+  function git {
+    if [[ $1 == diff && " $* " != *' --cached '* ]]; then
+      # GIT_PS1_SHOWDIRTYSTATE: fails if there are changes
+      ! _ps1_git_status | grep '^[12u] .[^.]' > /dev/null
+    else
+      _ps1_git "$@"
+    fi
+  }
+  # The state files of Git: no links, devices or pipes, and not more than a name
+  # shellcheck disable=SC2329
+  function __git_eread {
+    [[ -f $1 && ! -h $1 ]] && IFS=$'\r\n' read -r -n 4096 "$2" < "$1"
+  }
+  # The colours would be control characters in the name
+  GIT_PS1_SHOWCOLORHINTS='' __git_ps1
+}
+
+# Sets $NUM_MODIFIED, $NUM_STAGED and $NUM_CONFLICT of the caller, "?" means unknown.
+_ps1_git_counts() {
+  local lines line
+  if lines=$(_ps1_git_status); then
+    while IFS= read -r line; do
+      # Untracked files in a submodule (S..U) do not count; git diff also lists a conflicted
+      # file as modified if both sides have it
+      case $line in
+        [12]\ ?M\ N* | [12]\ ?M\ SC* | [12]\ ?M\ S?M* | u\ UU* | u\ AA*) NUM_MODIFIED=$((NUM_MODIFIED + 1)) ;;
+      esac
+      case $line in
+        [12]\ [AM]*) NUM_STAGED=$((NUM_STAGED + 1)) ;;
+        u*) NUM_CONFLICT=$((NUM_CONFLICT + 1)) ;;
+      esac
+    done <<< "$lines"
+  elif [[ $(_ps1_git rev-parse --is-inside-work-tree 2>/dev/null) == true ]]; then
+    NUM_MODIFIED='?'
+    # This compares only the index with the last commit
+    if lines=$(_ps1_git -c safe.bareRepository=explicit diff --cached --no-ext-diff --name-status 2>/dev/null); then
+      while IFS= read -r line; do
+        case $line in
+          [AM]*) NUM_STAGED=$((NUM_STAGED + 1)) ;;
+          U*) NUM_CONFLICT=$((NUM_CONFLICT + 1)) ;;
+        esac
+      done <<< "$lines"
+    else
+      NUM_STAGED='?' NUM_CONFLICT='?'
+    fi
+  fi
+}
+
+# Puts $1 into REPLY, with "?" for everything that could control the terminal: control
+# characters, invalid bytes and the marks that change the direction of the text.
+_ps1_printable() {
+  local marks=$'\xd8\x9c\xe2\x80\x8e\xe2\x80\x8f\xe2\x80\xaa\xe2\x80\xab\xe2\x80\xac\xe2\x80\xad'
+  marks+=$'\xe2\x80\xae\xe2\x81\xa6\xe2\x81\xa7\xe2\x81\xa8\xe2\x81\xa9'
+  REPLY=${1//[^[:print:]]/?}
+  REPLY=${REPLY//[$marks]/?}
+}
 
 # Makes a harmless, printable string of $1. Puts the result into REPLY.
 _ps1_clean() {
@@ -25,6 +132,7 @@ _ps1_clean() {
     rest=${rest#"${rest%%[[:alpha:]]*}"}
     REPLY=${REPLY%%$'\e['*}${rest#?}
   done
+  REPLY=${REPLY//[[:space:]]/ }
   REPLY=${REPLY//[[:cntrl:]]/}
   REPLY=${REPLY//[^[:alnum:] ._:\/@+=,-]/?}
 }
@@ -69,8 +177,8 @@ _ps1_kube_context() {
     # Only a regular file, reading a pipe could block the prompt
     [[ -f $file && -r $file ]] || continue
     while IFS= read -r line || [[ -n $line ]]; do
-      if [[ $line == current-context:* ]]; then
-        REPLY=${line#current-context:}
+      if [[ $line == current-context:* || $line == [\"\']current-context[\"\']:* ]]; then
+        REPLY=${line#*:}
         break
       fi
     done 2>/dev/null < "$file"
@@ -90,11 +198,13 @@ _ps1_kube_context() {
 }
 
 # Puts the Terraform or OpenTofu workspace into REPLY, nothing for the default one.
+# Like Terraform, ignores white space around the name. The file may come from a stranger, so it
+# must not be a link; the directory can be one, because some projects share it that way.
 _ps1_terraform_workspace() {
   local file=${TF_DATA_DIR:-.terraform}/environment
   REPLY=${TF_WORKSPACE-}
-  if [[ -z $REPLY && -f $file && -r $file ]]; then
-    IFS= read -r REPLY 2>/dev/null < "$file" || :
+  if [[ -z $REPLY && -f $file && ! -h $file && -r $file ]]; then
+    IFS= read -r -d '' -n 4096 REPLY 2>/dev/null < "$file" || :
     REPLY=${REPLY#"${REPLY%%[![:space:]]*}"}
     REPLY=${REPLY%"${REPLY##*[![:space:]]}"}
   fi
@@ -104,16 +214,20 @@ _ps1_terraform_workspace() {
 # Appends an indicator to $ENV_SEGMENTS of the caller: label, name, variable that will hold the name.
 # With "production" as the 4th argument other environments are not shown.
 _ps1_indicator() {
-  local REPLY bg=236 fg=158
+  local REPLY bg=236 fg=158 account='^(.*[^0-9])[0-9]{12}([^0-9].*)$'
   [[ -n $2 ]] || return 0
   _ps1_clean "$2"
-  # Amazon EKS: the name of the cluster is enough, without the account ID
-  [[ $REPLY != arn:*:cluster/?* ]] || REPLY=${REPLY##*:cluster/}
   if _ps1_is_production "$REPLY"; then
     bg=203 fg=16
   elif [[ ${4-} == production ]]; then
     return 0
   fi
+  # Shorter only on the screen. Amazon EKS: the name of the cluster is enough
+  [[ $REPLY != arn:*:cluster/?* ]] || REPLY=${REPLY##*:cluster/}
+  # 12 digits are the ID of an AWS account
+  while [[ " $REPLY " =~ $account ]]; do
+    REPLY="${BASH_REMATCH[1]# }***${BASH_REMATCH[2]% }"
+  done
   (( ${#REPLY} <= 32 )) || REPLY="${REPLY:0:14}...${REPLY: -15}"
   printf -v "$3" '%s' "${REPLY:-?}"
   if [[ $ENV_BG == "$bg" ]]; then
@@ -127,16 +241,24 @@ _ps1_indicator() {
 
 # Sets $ENV_SEGMENTS and $ENV_BG of the caller.
 _ps1_environment() {
-  local REPLY kube=
+  local REPLY kube='' name label=aws only='' shown=''
   (( BASH_VERSINFO[0] >= 4 )) || return 0
   [[ ${KUBENOIR_PROMPT_ENV-} != 0 ]] || return 0
 
   if [[ ${KUBENOIR_PROMPT_AWS-} != 0 ]]; then
-    _ps1_indicator aws "${AWS_VAULT:-${AWS_PROFILE:-${AWS_DEFAULT_PROFILE-}}}" _ps1_aws
+    # The first one is the active profile. The others are shown only if they are production,
+    # with the name of the variable, because some tools prefer them.
+    for name in AWS_VAULT AWS_PROFILE AWS_DEFAULT_PROFILE; do
+      [[ -n ${!name-} && ${!name} != "$shown" ]] || continue
+      _ps1_indicator "${label:-$name}" "${!name}" "_ps1_$name" "$only"
+      shown=${!name} label='' only=production
+    done
   fi
   if [[ ${KUBENOIR_PROMPT_KUBE-} != 0 ]]; then
     [[ ${KUBENOIR_PROMPT_KUBE-} == 1 || -n ${KUBECONFIG-} ]] || kube=production
     _ps1_kube_context
+    # A chosen file without a context, or one that cannot be read
+    [[ -n $REPLY || -z ${KUBECONFIG-} ]] || REPLY='?'
     _ps1_indicator k8s "$REPLY" _ps1_kube "$kube"
   fi
   if [[ ${KUBENOIR_PROMPT_TF-} != 0 ]]; then
@@ -148,7 +270,14 @@ _ps1_environment() {
 function ps1_powerline {
   RETCODE=$? # save return code
   NUM_JOBS=$(jobs -rp | wc -l)
-  GIT_BRANCH=$(__git_ps1)
+  local REPLY
+  _ps1_printable "$(_ps1_git_branch)"
+  GIT_BRANCH=$REPLY
+  # Not \W, because it lets some control characters through
+  _ps1_directory=${PWD##*/}
+  [[ $PWD != "${HOME-}" || $PWD == / ]] || _ps1_directory='~'
+  _ps1_printable "${_ps1_directory:-/}"
+  _ps1_directory=$REPLY
 
   local GREY="\[\e[48;5;234m\]\[\e[38;5;250m\]"
   local GREY_END="\[\e[48;5;22m\]\[\e[38;5;234m\]"
@@ -195,26 +324,24 @@ function ps1_powerline {
     if [ "$RETCODE" -eq 0 ]; then
       if [ "$NUM_JOBS" -eq 0 ]; then
         # No jobs or ret code
-        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \W $BLUE_END_ALT$PROMPT \$ $PROMPT_END"
+        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \$_ps1_directory $BLUE_END_ALT$PROMPT \$ $PROMPT_END"
       else
         # no ret code but jobs
-        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \W $BLUE_END_JOBS$JOBS$NUM_JOBS $JOBS_END$PROMPT \$ $PROMPT_END"
+        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \$_ps1_directory $BLUE_END_JOBS$JOBS$NUM_JOBS $JOBS_END$PROMPT \$ $PROMPT_END"
       fi
     else
       if [ "$NUM_JOBS" -eq 0 ]; then
         # No jobs but ret code is there
-        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \W $BLUE_END_RET$RET \$ ⚑ $RETCODE $RET_END"
+        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \$_ps1_directory $BLUE_END_RET$RET \$ ⚑ $RETCODE $RET_END"
       else
         # Both jobs and ret code
-        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \W $BLUE_END_JOBS$JOBS$NUM_JOBS $JOBS_NO_GIT_END$RET \$ ⚑ $RETCODE $RET_END"
+        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \$_ps1_directory $BLUE_END_JOBS$JOBS$NUM_JOBS $JOBS_NO_GIT_END$RET \$ ⚑ $RETCODE $RET_END"
       fi
     fi
   else
     # Is a git repo
-    local NUM_MODIFIED NUM_STAGED NUM_CONFLICT
-    NUM_MODIFIED=$(git diff --name-only --diff-filter=M | wc -l)
-    NUM_STAGED=$(git diff --staged --name-only --diff-filter=AM | wc -l)
-    NUM_CONFLICT=$(git diff --name-only --diff-filter=U | wc -l)
+    local NUM_MODIFIED=0 NUM_STAGED=0 NUM_CONFLICT=0
+    _ps1_git_counts
     local GIT_STATUS="\[\e[48;5;255m\]\[\e[38;5;234m\]\[\e[38;5;24m\] ✚$NUM_MODIFIED \[\e[38;5;234m\]\[\e[38;5;22m\] ✔$NUM_STAGED \[\e[38;5;234m\]\[\e[38;5;9m\] ✘$NUM_CONFLICT "
     if [ "$RETCODE" -eq 0 ]; then
       GIT_STATUS+="\[\e[38;5;255m\]\[\e[48;5;234m\]"
@@ -225,18 +352,18 @@ function ps1_powerline {
     if [ "$RETCODE" -eq 0 ]; then
       if [ "$NUM_JOBS" -eq 0 ]; then
         # No jobs or ret code
-        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \W $BLUE_END$ORANGE \$GIT_BRANCH $GIT_STATUS$PROMPT \$ $PROMPT_END"
+        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \$_ps1_directory $BLUE_END$ORANGE \$GIT_BRANCH $GIT_STATUS$PROMPT \$ $PROMPT_END"
       else
         # no ret code but jobs
-        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \W $BLUE_END_JOBS$JOBS$NUM_JOBS $JOBS_NO_RET_END$ORANGE \$GIT_BRANCH $GIT_STATUS$PROMPT \$ $PROMPT_END"
+        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \$_ps1_directory $BLUE_END_JOBS$JOBS$NUM_JOBS $JOBS_NO_RET_END$ORANGE \$GIT_BRANCH $GIT_STATUS$PROMPT \$ $PROMPT_END"
       fi
     else
       if [ "$NUM_JOBS" -eq 0 ]; then
         # No jobs but ret code is there
-        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \W $BLUE_END$ORANGE \$GIT_BRANCH $GIT_STATUS$RET \$ ⚑ $RETCODE $RET_END"
+        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \$_ps1_directory $BLUE_END$ORANGE \$GIT_BRANCH $GIT_STATUS$RET \$ ⚑ $RETCODE $RET_END"
       else
         # Both jobs and ret code
-        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \W $BLUE_END_JOBS$JOBS$NUM_JOBS $JOBS_NO_RET_END$ORANGE \$GIT_BRANCH $GIT_STATUS$RET \$ ⚑ $RETCODE $RET_END"
+        PS1="$GREY \t $GREY_END$GREEN @\h $GREEN_END$BLUE \$_ps1_directory $BLUE_END_JOBS$JOBS$NUM_JOBS $JOBS_NO_RET_END$ORANGE \$GIT_BRANCH $GIT_STATUS$RET \$ ⚑ $RETCODE $RET_END"
       fi
     fi
 

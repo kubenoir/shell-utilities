@@ -20,7 +20,11 @@ _kubenoir_segment() {
 # With PROMPT_SUBST the shell expands PROMPT, so PROMPT gets only a reference to that variable:
 # the value itself is not expanded again. Uses $subst and $bang of the caller.
 _kubenoir_literal() {
+  # Marks that change the direction of the text; (V) shows only the control characters
+  local marks=$'\xd8\x9c\xe2\x80\x8e\xe2\x80\x8f\xe2\x80\xaa\xe2\x80\xab\xe2\x80\xac\xe2\x80\xad'
+  marks+=$'\xe2\x80\xae\xe2\x81\xa6\xe2\x81\xa7\xe2\x81\xa8\xe2\x81\xa9'
   REPLY=${(V)1}
+  REPLY=${REPLY//[$marks]/?}
   REPLY=${REPLY//\%/%%}
   (( bang )) && REPLY=${REPLY//\!/!!}
   if (( subst )); then
@@ -29,28 +33,84 @@ _kubenoir_literal() {
   fi
 }
 
+# Puts the beginning of a file into REPLY, 4096 bytes are more than enough for a name.
+# The file may come from a stranger: no links, devices or pipes.
+_kubenoir_read() {
+  REPLY=
+  [[ -f $1 && ! -h $1 && -r $1 ]] && sysread -s 4096 REPLY 2>/dev/null < "$1"
+}
+
 # Puts the first line of a file into REPLY.
 _kubenoir_first_line() {
-  REPLY=
-  [[ -r $1 ]] && IFS= read -r REPLY < "$1"
+  _kubenoir_read "$1"
+  REPLY=${REPLY%%$'\n'*}
   [[ -n $REPLY ]]
 }
 
+# Git: a repository can name programs in its own configuration, and Git starts them even for
+# a harmless question such as "what has changed". The prompt must not run them.
+#   KUBENOIR_PROMPT_GIT_STATE=0|1  never look for modified files / always, even if that runs the
+#                                  filters of the repository, and also look into submodules
+
+# Git without the programs of the repository: no file system monitor, no hooks,
+# and no download of missing objects (the second variable is for Git before 2.45).
+# Only for $(...), because it replaces the shell to be faster.
+_kubenoir_run_git() {
+  export GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=
+  exec git --no-optional-locks -c core.fsmonitor= -c core.hooksPath=/dev/null "$@" 2>/dev/null
+}
+
+# Succeeds if looking for modified files would run a filter that the repository itself defines.
+# Filters in the settings of the user, such as those of Git LFS, are trusted.
+_kubenoir_git_has_filter() {
+  local names code keys='^(filter\..*\.(clean|process)|lfs\.extension\..*)$'
+  # The C locale, because otherwise a name with an invalid character does not match
+  names=$(LC_ALL=C _kubenoir_run_git config --show-scope --name-only --get-regexp $keys)
+  code=$?
+  if (( code == 129 )); then
+    # Git before 2.26 cannot tell where a setting comes from
+    [[ -n $(LC_ALL=C _kubenoir_run_git config --name-only --get-regexp $keys) ]]
+    return
+  fi
+  [[ $'\n'$names == *$'\n'(local|worktree)$'\t'* ]]
+}
+
+# Prints the branch and the changed files of the Git directory $1, fails if that is not possible or not safe.
+# With safe.bareRepository a directory of a cloned repository cannot pretend to be a repository
+# with its own settings. This is not git diff, because that rewrites the index, which runs a hook.
+_kubenoir_git_status() {
+  local file
+  local -a options
+  case ${KUBENOIR_PROMPT_GIT_STATE-} in
+    (0) return 1 ;;
+    (1) ;;
+    (*) _kubenoir_git_has_filter && return 1
+      # Git would run in the submodules too, with their settings
+      options=(--ignore-submodules=dirty) ;;
+  esac
+  # Git reads these to the end, a link to a device or a pipe would block it
+  for file in $1/rebase-{merge,apply}/{head-name,onto} $1/{sequencer/todo,BISECT_START,{CHERRY_PICK,REVERT}_HEAD}; do
+    [[ ! -h $file && ( ! -e $file || -f $file ) ]] || return 1
+  done
+  _kubenoir_run_git -c safe.bareRepository=explicit status --porcelain=v2 --branch \
+    --no-ahead-behind --untracked-files=no $options
+}
+
 # Sets $branch, $modified, $staged and $conflicts of the caller; fails outside of a repository.
+# "?" means an unknown number.
 # The text of $branch is what __git_ps1 prints by default.
 _kubenoir_git() {
   (( $+commands[git] )) || return 1
 
-  local REPLY dir ref= label= state= step= total= both
+  local REPLY output dir ref= label= state= step= total= both
   local -a info lines
-  info=("${(@f)$(command git rev-parse --git-dir --is-inside-git-dir --is-bare-repository \
-    --is-inside-work-tree 2>/dev/null)}")
+  info=("${(@f)$(_kubenoir_run_git rev-parse --git-dir --is-inside-git-dir --is-bare-repository \
+    --is-inside-work-tree)}")
   (( $#info >= 4 )) || return 1
   dir=${(F)info[1,-4]}
 
-  if [[ $info[-1] == true ]]; then
-    lines=("${(@f)$(command git --no-optional-locks status --porcelain=v2 --branch \
-      --no-ahead-behind --untracked-files=no 2>/dev/null)}")
+  if [[ $info[-1] == true ]] && output=$(_kubenoir_git_status "$dir"); then
+    lines=("${(@f)output}")
     ref=${${(M)lines:#\# branch.head *}#\# branch.head }
     [[ $ref == '(detached)' ]] && ref=
     # A submodule with nothing but untracked files (S..U) is not modified for git diff either
@@ -61,8 +121,17 @@ _kubenoir_git() {
     staged=${#${(M)lines:#[12] [AM]? *}}
     conflicts=${#${(M)lines:#u *}}
   else
-    ref=$(command git symbolic-ref HEAD 2>/dev/null)
+    ref=$(_kubenoir_run_git symbolic-ref HEAD)
     ref=${ref#refs/heads/}
+    if [[ $info[-1] == true ]]; then
+      modified='?' staged='?' conflicts='?'
+      # This compares only the index with the last commit
+      if output=$(_kubenoir_run_git -c safe.bareRepository=explicit diff --cached --no-ext-diff --name-status); then
+        lines=("${(@f)output}")
+        staged=${#${(M)lines:#[AM]*}}
+        conflicts=${#${(M)lines:#U*}}
+      fi
+    fi
   fi
 
   # Operation in progress
@@ -99,7 +168,7 @@ _kubenoir_git() {
   [[ -n $step && -n $total ]] && state+=" $step/$total"
 
   if [[ -f $dir/info/sparse-checkout &&
-        $(command git config --bool core.sparseCheckout 2>/dev/null) == true ]]; then
+        $(_kubenoir_run_git config --bool core.sparseCheckout) == true ]]; then
     state="|SPARSE$state"
   fi
 
@@ -109,8 +178,8 @@ _kubenoir_git() {
     label=$ref
     if [[ -z $label ]]; then
       # Detached HEAD: the tag of the commit, or its abbreviated hash
-      label=$(command git describe --tags --exact-match HEAD 2>/dev/null) ||
-        label="$(command git rev-parse --short HEAD 2>/dev/null)..."
+      label=$(_kubenoir_run_git describe --tags --exact-match HEAD) ||
+        label="$(_kubenoir_run_git rev-parse --short HEAD)..."
       label="($label)"
     fi
     [[ $info[-3] == true ]] && label="BARE:$label"
@@ -142,6 +211,7 @@ _kubenoir_clean() {
     rest=${rest#"${rest%%[[:alpha:]]*}"}
     REPLY=${REPLY%%$'\e['*}${rest#?}
   done
+  REPLY=${REPLY//[[:space:]]/ }
   REPLY=${REPLY//[[:cntrl:]]/}
   REPLY=${REPLY//[^[:alnum:] ._:\/@+=,-]/?}
 }
@@ -182,8 +252,8 @@ _kubenoir_kube_context() {
     files=${files#*:}
     # Only a regular file, reading a pipe could block the prompt
     [[ -f $file && -r $file ]] || continue
-    lines=(${(M)${(f)mapfile[$file]}:#current-context:*})
-    REPLY=${${lines[1]-}#current-context:}
+    lines=(${(M)${(f)mapfile[$file]}:#(|[\"\'])current-context(|[\"\']):*})
+    REPLY=${${lines[1]-}#*:}
     REPLY=${REPLY#"${REPLY%%[![:space:]]*}"}
     case $REPLY in
       \"*) REPLY=${REPLY#\"} REPLY=${REPLY%%\"*} ;;
@@ -196,15 +266,26 @@ _kubenoir_kube_context() {
 }
 
 # Puts the Terraform or OpenTofu workspace into REPLY, nothing for the default one.
+# Like Terraform, ignores white space around the name. The file must not be a link; the
+# directory can be one, because some projects share it that way.
 _kubenoir_terraform_workspace() {
   local file=${TF_DATA_DIR:-.terraform}/environment
   REPLY=${TF_WORKSPACE-}
-  if [[ -z $REPLY && -f $file && -r $file ]]; then
-    IFS= read -r REPLY 2>/dev/null < "$file" || :
+  if [[ -z $REPLY ]]; then
+    _kubenoir_read "$file"
     REPLY=${REPLY#"${REPLY%%[![:space:]]*}"}
     REPLY=${REPLY%"${REPLY##*[![:space:]]}"}
   fi
   [[ $REPLY != default ]] || REPLY=
+}
+
+# Hides the 12 digits of an AWS account ID in REPLY.
+_kubenoir_hide_account() {
+  setopt local_options extended_glob
+  local match mbegin mend
+  while [[ " $REPLY " == (#b)(*[^0-9])[0-9](#c12)([^0-9]*) ]]; do
+    REPLY="${match[1]# }***${match[2]% }"
+  done
 }
 
 # Appends an indicator to the prompt: label, name, variable for _kubenoir_literal.
@@ -213,28 +294,37 @@ _kubenoir_indicator() {
   local REPLY bg=236 fg=158
   [[ -n $2 ]] || return 0
   _kubenoir_clean "$2"
-  # Amazon EKS: the name of the cluster is enough, without the account ID
-  [[ $REPLY != arn:*:cluster/?* ]] || REPLY=${REPLY##*:cluster/}
   if _kubenoir_is_production "$REPLY"; then
     bg=203 fg=16
   elif [[ ${4-} == production ]]; then
     return 0
   fi
+  # Shorter only on the screen. Amazon EKS: the name of the cluster is enough
+  [[ $REPLY != arn:*:cluster/?* ]] || REPLY=${REPLY##*:cluster/}
+  _kubenoir_hide_account
   (( $#REPLY <= 32 )) || REPLY="${REPLY:0:14}...${REPLY: -15}"
   _kubenoir_literal "${REPLY:-?}" $3
   _kubenoir_segment $bg $fg " $1:$REPLY "
 }
 
 _kubenoir_environment() {
-  local REPLY kube=
+  local REPLY kube= name label=aws only= shown=
   [[ ${KUBENOIR_PROMPT_ENV-} != 0 ]] || return 0
 
   if [[ ${KUBENOIR_PROMPT_AWS-} != 0 ]]; then
-    _kubenoir_indicator aws "${AWS_VAULT:-${AWS_PROFILE:-${AWS_DEFAULT_PROFILE-}}}" _kubenoir_aws
+    # The first one is the active profile. The others are shown only if they are production,
+    # with the name of the variable, because some tools prefer them.
+    for name in AWS_VAULT AWS_PROFILE AWS_DEFAULT_PROFILE; do
+      [[ -n ${(P)name-} && ${(P)name} != "$shown" ]] || continue
+      _kubenoir_indicator "${label:-$name}" "${(P)name}" "_kubenoir_$name" "$only"
+      shown=${(P)name} label= only=production
+    done
   fi
   if [[ ${KUBENOIR_PROMPT_KUBE-} != 0 ]]; then
     [[ ${KUBENOIR_PROMPT_KUBE-} == 1 || -n ${KUBECONFIG-} ]] || kube=production
     _kubenoir_kube_context
+    # A chosen file without a context, or one that cannot be read
+    [[ -n $REPLY || -z ${KUBECONFIG-} ]] || REPLY='?'
     _kubenoir_indicator k8s "$REPLY" _kubenoir_kube "$kube"
   fi
   if [[ ${KUBENOIR_PROMPT_TF-} != 0 ]]; then
@@ -297,7 +387,7 @@ _kubenoir_precmd() {
 
 # The Linux text console has neither the colours nor the symbols
 if [[ ${TERM-} != linux ]]; then
-  zmodload zsh/parameter zsh/mapfile
+  zmodload zsh/parameter zsh/mapfile zsh/system
   autoload -Uz add-zsh-hook
   add-zsh-hook precmd _kubenoir_precmd
 fi

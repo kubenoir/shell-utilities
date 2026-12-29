@@ -1,0 +1,38 @@
+# Names that mean production, or not. The prompts and tmux must give the same answers.
+# answer|words that mean production, empty for the default list|name
+yes||prod
+yes||PROD
+yes||acme-prod
+yes||prod-eu
+yes||prod1
+yes||1prod
+yes||team/live
+yes||a.prd.b
+yes||nonprod-to-prod
+yes||árvíz-prod
+yes||arn:aws:eks:eu-west-1:000000000000:cluster/prod
+no||dev
+no||nonprod
+no||NON-PROD
+no||pre-prod
+no||not-live
+no||product
+no||acmeprod
+no||AcmeProd
+no||delivery
+no||prodé
+no||éprod
+yes|blue42|x-blue42
+yes|blue42|BLUE42-eu
+no|blue42|x-blue
+no|blue42|x-blue-1
+yes|éles, blue42|acme-ÉLES
+yes|éles, blue42|éles1
+no|éles|télés
+no|éles|les
+yes|000000000000|arn:aws:eks:eu-west-1:000000000000:cluster/shop
+yes|main master|shop-main
+no|main master|shop-prod
+yes|eu-main|x-eu-main-1
+no|eu-main|x-main-1
+no|* [a-z]*|dev
