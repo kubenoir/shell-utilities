@@ -2,6 +2,8 @@
 
 A small tmux configuration and a dark theme in the design of the [Vim and Neovim colour scheme](../vim-common/). The status line shows the session, the windows, the Git branch of the active pane, the Kubernetes context (**red, with an exclamation mark, for production**) and the time. No plugins, no downloads.
 
+![tmux with three panes; the status line shows the Git branch and a production Kubernetes context in red](../docs/images/tmux.png)
+
 | File | Purpose |
 |---|---|
 | `tmux.conf` | true colour, mouse, 50,000 lines of history, vi keys in copy mode, windows from 1, no delay after `Escape`; loads the theme |

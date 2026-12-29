@@ -1,6 +1,10 @@
 # kubenoir: Konsole colours
 
-The colours of [www.bereslaszlo.hu](https://www.bereslaszlo.hu) for Konsole, in the same design as the [Vim and Neovim colour scheme](../vim-common/). Two independent files:
+The colours of [www.bereslaszlo.hu](https://www.bereslaszlo.hu) for Konsole, in the same design as the [Vim and Neovim colour scheme](../vim-common/).
+
+![A Konsole window with the dark frame and a table of the terminal colours](../docs/images/konsole.png)
+
+Two independent files:
 
 | File | Colours |
 |---|---|

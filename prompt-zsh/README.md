@@ -2,6 +2,8 @@
 
 The zsh version of [prompt-bash](../prompt-bash/), with the same segments, order and colours. This folder was called `powershell-for-zsh` earlier, but it has nothing to do with PowerShell.
 
+![The zsh prompt with the AWS profile, the Terraform workspace, the Git status and a production Kubernetes context in red](../docs/images/prompt-zsh.png)
+
 The segments are: time, host name, active [environments](#environment-indicators), current directory, a lock if the directory is read-only, number of running background jobs, Git branch with the number of modified (✚), staged (✔) and conflicted (✘) files, and the exit code of the last command if it failed.
 
 One file serves every user: for root the host name is on a red background instead of green.

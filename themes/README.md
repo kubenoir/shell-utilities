@@ -2,6 +2,8 @@
 
 The design of the [Vim and Neovim colour scheme](../vim-common/) for k9s, lazygit, fzf, bat, git and delta. The folders are independent. Nothing here replaces a configuration file: each theme is a separate file that your own configuration refers to.
 
+![A list of pods in k9s, coloured by status](../docs/images/k9s.png)
+
 You need a terminal with true colour. Run the commands in this folder.
 
 | Folder | Tested with |

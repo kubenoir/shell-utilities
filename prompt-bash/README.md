@@ -2,6 +2,8 @@
 
 A Powerline-style prompt, with separate files for your user and for root. This folder was called `powershell-for-bash` earlier, but it has nothing to do with PowerShell.
 
+![The bash prompt of a user and of root; the production Kubernetes context and AWS profile are red](../docs/images/prompt-bash.png)
+
 ## Prerequisites
 
 - Git and its `__git_ps1` function. Check it with `type -t __git_ps1`; it should print `function`. If it prints nothing, source Git's prompt script in `~/.bashrc` before `ps1_prompt`. On Debian-based systems:

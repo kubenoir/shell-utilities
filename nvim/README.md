@@ -2,6 +2,8 @@
 
 A Neovim configuration for Terraform, Terragrunt, Ansible, Kubernetes, Helm, CI pipelines, Docker, Java, Groovy, Python and Bash, with the `kubenoir` colour scheme. The [Vim version](../vim/) is a lighter one with the same keys.
 
+![A Terraform file in Neovim with a warning and an error at the end of the lines](../docs/images/neovim-terraform.png)
+
 A beginner-friendly guide to installation and the basic commands, in Hungarian: [VIM-NVIM.md](../VIM-NVIM.md).
 
 ## Prerequisites

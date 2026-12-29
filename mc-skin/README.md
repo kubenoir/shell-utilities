@@ -2,6 +2,8 @@
 
 `kubenoir` is a dark skin for Midnight Commander with the colours of [www.bereslaszlo.hu](https://www.bereslaszlo.hu): teal for the cursor, titles and active elements, amber for marked files, hotkeys and search matches, red for errors.
 
+![Midnight Commander with two panels, marked files in amber and the teal cursor](../docs/images/midnight-commander.png)
+
 | File | Colours | Terminal |
 |---|---|---|
 | `kubenoir.ini` | the exact colours of the site | true colour, with `COLORTERM=truecolor` or `COLORTERM=24bit` |

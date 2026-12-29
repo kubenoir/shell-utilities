@@ -2,6 +2,8 @@
 
 The Vim counterpart of the [Neovim configuration](../nvim/): the same colour scheme, file types, keys and protection of secrets, with fewer functions. There is no debugger, no test runner and no key hints, and the highlighting is that of Vim.
 
+![Vim with the file explorer and a Kubernetes manifest with two reported errors](../docs/images/vim-kubernetes.png)
+
 A beginner-friendly guide to installation and the basic commands, in Hungarian: [VIM-NVIM.md](../VIM-NVIM.md).
 
 ## Prerequisites
