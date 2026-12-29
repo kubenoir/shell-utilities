@@ -12,7 +12,7 @@
 # [29 Dec 2026] Modified by Laszlo Beres:
 #   - based on trojans/csd-wrapper.sh of OpenConnect v8.20:
 #     https://gitlab.com/openconnect/openconnect/-/blob/v8.20/trojans/csd-wrapper.sh
-#   - gz fallback: change how the download URL and the file name are built
+#   - gz fallback: a changed download URL did not work, it is the upstream one again
 #
 # SPDX-License-Identifier: LGPL-2.1-only
 # The full license text is in the LICENSE file of this directory.
@@ -127,9 +127,9 @@ while read HASHTYPE FILE EQU HASHVAL; do
             fi
 
             echo "Failure on $FILE, trying gz"
-            FILE_GZ="${TMPFILE}.gz"
-            curl $PINNEDPUBKEY -s "${URL}/sdesktop/hostscan/$ARCH/$FILE_GZ" -o "${FILE_GZ}" &&
-		gunzip --verbose --decompress "${FILE_GZ}"
+            FILE_GZ="${FILE}.gz"
+            curl $PINNEDPUBKEY -s "${URL}/sdesktop/hostscan/$ARCH/$FILE_GZ" -o "${TMPFILE}.gz" &&
+		gunzip --verbose --decompress "${TMPFILE}.gz"
         fi
 
 	if [ -r "${TMPFILE}" ]; then
