@@ -1,4 +1,14 @@
-# Powerhell for bash
+# Powershell for bash
+
+## Prerequisites
+
+- Git and its `__git_ps1` function. Check it with `type -t __git_ps1`; it should print `function`. If it prints nothing, source Git's prompt script in `~/.bashrc` before `ps1_prompt`. On Debian-based systems:
+
+  ```bash
+  echo "source /usr/lib/git-core/git-sh-prompt" >> ~/.bashrc
+  ```
+
+- A terminal font with Powerline symbols.
 
 ## Setting your user
 
