@@ -1,0 +1,5 @@
+# macOS
+.DS_Store
+
+# VM artefacts created by linux-on-android
+alpine-vm/
