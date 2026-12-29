@@ -22,10 +22,10 @@ Kisebb, egymástól független shell-segédeszközök gyűjteménye: VPN-segéds
 | `csd-wrapper` | Linux, bash, OpenConnect, `curl`, `gunzip` | [README](csd-wrapper/README.md) |
 | `linux-on-android` | 64 bites Android, Termux, internetkapcsolat; a virtuális gép alapesetben 1 GB memóriát és legfeljebb 8 GB tárhelyet használ | [README](linux-on-android/README.md) |
 | `mc-skin` | Midnight Commander, 256 színű vagy true color terminál | [README](mc-skin/README.md) |
-| `nvim` | Neovim 0.12 vagy újabb, Git, C-fordító, npm, Java 21 vagy újabb, kb. 1,5 GB tárhely | [README](nvim/README.md) |
+| `nvim` | Neovim 0.12 vagy újabb, Git, C-fordító, npm, Java 21 vagy újabb, kb. 1,5 GB tárhely | [Telepítés és alapparancsok](VIM-NVIM.md), [README](nvim/README.md) |
 | `powershell-for-bash` | bash, Git a `__git_ps1` függvénnyel, Powerline-jeleket tartalmazó betűkészlet | [README](powershell-for-bash/README.md) |
 | `powershell-for-zsh` | zsh, Git, Powerline-jeleket tartalmazó betűkészlet | [README](powershell-for-zsh/README.md) |
-| `vim` | Vim 9.1 vagy újabb, Git, `fzf`; a nyelvi eszközök közösek a Neovimmel | [README](vim/README.md) |
+| `vim` | Vim 9.1 vagy újabb, Git, `fzf`; a nyelvi eszközök közösek a Neovimmel | [Telepítés és alapparancsok](VIM-NVIM.md), [README](vim/README.md) |
 | `vim-common` | Vim 9 vagy Neovim, 256 színű vagy true color terminál | [README](vim-common/README.md) |
 
 Mindkét prompt az időt, a gép nevét, az aktuális mappát, a futó háttérfolyamatok számát, a Git-ág állapotát és a hibás parancs kilépési kódját mutatja.

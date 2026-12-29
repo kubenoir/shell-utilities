@@ -2,6 +2,8 @@
 
 A Neovim configuration for Terraform, Terragrunt, Ansible, Kubernetes, Helm, CI pipelines, Docker, Java, Groovy, Python and Bash, with the `kubenoir` colour scheme. The [Vim version](../vim/) is a lighter one with the same keys.
 
+A beginner-friendly guide to installation and the basic commands, in Hungarian: [VIM-NVIM.md](../VIM-NVIM.md).
+
 ## Prerequisites
 
 - Neovim 0.12 or newer. Tested with 0.12.6 on Kali Linux.
@@ -131,7 +133,7 @@ The Kubernetes version of the schemas is `kubernetes_version` in `lua/ide/lsp.lu
 ## Remove
 
 ```bash
-rm -r ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
+rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
 ```
 
 This deletes the undo history of Neovim too. If you moved a configuration away, move it back. For the trial use the same command with `kubenoir-nvim` in place of `nvim`.

@@ -2,6 +2,8 @@
 
 The Vim counterpart of the [Neovim configuration](../nvim/): the same colour scheme, file types, keys and protection of secrets, with fewer functions. There is no debugger, no test runner and no key hints, and the highlighting is that of Vim.
 
+A beginner-friendly guide to installation and the basic commands, in Hungarian: [VIM-NVIM.md](../VIM-NVIM.md).
+
 ## Prerequisites
 
 - Vim 9.1 or newer with `+vim9script`. Tested with 9.2 (`vim.gtk3`) on Kali Linux. `vim.tiny` starts too, but with the basic settings only.
@@ -103,7 +105,7 @@ To add a language server, add an entry to `s:servers` in `ide/lsp.vim`.
 ## Remove
 
 ```bash
-rm -r ~/.vim ~/.local/share/kubenoir-vim
+rm -rf ~/.vim ~/.local/share/kubenoir-vim
 ```
 
 If you installed with a link, use `rm ~/.vim` for the first one. If you moved a configuration away, move it back.
