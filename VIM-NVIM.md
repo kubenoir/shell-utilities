@@ -212,6 +212,7 @@ A parancs elé írt szám ismétel: a `3dd` három sort vág ki. A másolás a s
 | Parancs | Mit csinál? |
 |---|---|
 | `/szöveg` | keres; `n` a következő, `N` az előző találat |
+| `Esc Esc` (Vim), `Esc` (Neovim) | normál módban kikapcsolja a találatok kiemelését; `n` újra megmutatja |
 | `:%s/régi/új/g` | mindent cserél a fájlban |
 | `:%s/régi/új/gc` | ugyanez, de minden cserénél kérdez |
 

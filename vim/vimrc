@@ -13,6 +13,8 @@ set nowrap
 set ignorecase
 set smartcase
 set incsearch
+" No effect in vim.tiny, which has no search highlighting
+set hlsearch
 set expandtab
 set shiftwidth=2
 set softtabstop=2
@@ -24,6 +26,8 @@ set laststatus=2
 
 " vim.tiny has no expressions and skips everything between if and endif
 if 1
+  " 'hlsearch' shows the last search again when this file is sourced anew
+  nohlsearch
   let g:kubenoir_root = fnamemodify(resolve(expand('<sfile>:p')), ':h')
   " Plugins, undo files and indexes live here, so the configuration itself stays unchanged
   let g:kubenoir_data = empty($KUBENOIR_VIM_DATA)
