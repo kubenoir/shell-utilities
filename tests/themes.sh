@@ -133,8 +133,11 @@ if command -v lazygit >/dev/null && command -v tmux >/dev/null; then
   tmux -S "$outer" -f /dev/null new-session -d -s lazygit -x 100 -y 30 -c "$repo" \
     "COLORTERM=truecolor lazygit --use-config-file='$root/themes/lazygit/kubenoir.yml'"
   tmux -S "$outer" set -s terminal-features[90] 'xterm-256color:RGB'
-  sleep 3
-  tmux -S "$outer" capture-pane -p -e -t lazygit >"$work/lazygit"
+  for _ in {1..50}; do
+    tmux -S "$outer" capture-pane -p -e -t lazygit >"$work/lazygit"
+    grep -Eq '38[;:]2[;:]+92[;:]107[;:]124m' "$work/lazygit" && break
+    sleep 0.2
+  done
   tmux -S "$outer" kill-session -t lazygit
   check 'lazygit uses the theme' grep -Eq '38[;:]2[;:]+92[;:]107[;:]124m' "$work/lazygit"
 else
@@ -144,17 +147,18 @@ fi
 echo '== Status script'
 functions() { # run a function of the script in a clean shell
   # shellcheck disable=SC2016
-  bash -c '. "$1"; shift; "$@"' bash "$root/tmux/kubenoir-status.sh" "$@"
+  timeout 10 bash -c '. "$1"; shift; "$@"' bash "$root/tmux/kubenoir-status.sh" "$@"
 }
-for name in prod PROD production prd live eu-prod-1 shop_live prod2 1prod arn:aws:eks:eu-west-1:000000000000:cluster/prod nonprod-to-prod; do
-  check "production: $name" functions is_production "$name"
-done
-for name in nonprod non-prod preprod pre-prod product products-dev delivery alive not-live acmeprod reproduce staging dev ''; do
-  if functions is_production "$name"; then fail "not production: $name"; else ok "not production: '$name'"; fi
-done
-
-check 'production: own list of words' functions is_production shop-main 'main master'
-if functions is_production shop-prod 'main master'; then fail 'the own list replaces the default'; else ok 'the own list replaces the default'; fi
+while IFS='|' read -r answer words name; do
+  [[ -n $answer && $answer != '#'* && $name != name ]] || continue
+  if functions is_production "$name" "$words"; then result=yes; else result=no; fi
+  equal "production: '$name' with '$words'" "$answer" "$result"
+  # The answer must not depend on the locale of the tmux server
+  if LC_ALL=C functions is_production "$name" "$words"; then result=yes; else result=no; fi
+  equal "production: '$name' with '$words', locale C" "$answer" "$result"
+done <"$root/tests/production_names.txt"
+equal 'account IDs are hidden' '***-a-***/1234567890123' \
+  "$(functions hide_account 000000000000-a-000000000000/1234567890123)"
 equal 'long names keep their end' 'aaaaaaaaaaaaaa...aaaaaaaaaaa-dev' \
   "$(functions clean aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-dev)"
 
@@ -170,8 +174,22 @@ equal 'kubeconfig: first file that sets the context wins' first \
   "$(functions kube_context ":$kube/missing:$kube/none:$kube/empty::$kube/first:$kube/second" /)"
 equal 'kubeconfig: quoted value, relative path' second "$(functions kube_context second "$kube")"
 equal 'kubeconfig: no context, no output' '' "$(functions kube_context "$kube/none" /)"
+printf '"current-context": key\n' >"$kube/key"
+equal 'kubeconfig: quoted key' key "$(functions kube_context "$kube/key" /)"
 mkfifo "$kube/pipe"
 equal 'kubeconfig: pipes are not opened' second "$(functions kube_context "$kube/pipe:$kube/second" /)"
+
+if command -v timeout >/dev/null; then
+  for file in HEAD included; do
+    git init -q -b main "$work/pipe-$file"
+    git -C "$work/pipe-$file" config include.path included
+    rm -f "$work/pipe-$file/.git/$file"
+    mkfifo "$work/pipe-$file/.git/$file"
+    SECONDS=0
+    functions git_branch "$work/pipe-$file" >/dev/null
+    check "a pipe as .git/$file does not block" test "$SECONDS" -lt 8
+  done
+fi
 
 echo '== tmux'
 if ! command -v tmux >/dev/null; then
@@ -215,7 +233,14 @@ else
   red() { [[ $(screen) =~ 48[\;:]2[\;:]+255[\;:]92[\;:]92|48[\;:]5[\;:]203 ]]; }
   check 'production is red' red
   not_red() { ! red; }
-  not_red_soon() { sleep 2.5; not_red; }
+  not_red_soon() {
+    local _
+    for _ in {1..60}; do
+      not_red && return
+      sleep 0.2
+    done
+    return 1
+  }
   inner set -g @kubenoir_production 'main'
   check 'the list of production words is an option' not_red_soon
   inner set -gu @kubenoir_production
@@ -228,6 +253,13 @@ else
   inner set-environment -t demo KUBECONFIG "$kube/first"
   check 'the session environment comes next' shows ' k8s first'
   inner set-environment -u -t demo KUBECONFIG
+  # Only the name of the cluster is shown, but the whole context decides
+  inner set -g @kubenoir_production '000000000000'
+  printf 'current-context: arn:aws:eks:eu-west-1:000000000000:cluster/shop\n' >"$KUBECONFIG"
+  check 'an account ID can mean production' shows '! k8s shop'
+  inner set -gu @kubenoir_production
+  printf 'current-context: ""\n' >"$KUBECONFIG"
+  check 'a chosen file without a context is shown' shows ' k8s ? '
 
   for shell in bash zsh; do
     command -v "$shell" >/dev/null || continue
@@ -237,11 +269,23 @@ else
     inner send-keys -t demo -l ". '$root/tmux/pane-kubeconfig.sh'; export KUBECONFIG=$kube/second"
     inner send-keys -t demo Enter
     check "$shell: the pane reports its own KUBECONFIG" shows ' k8s second'
+    # A nested shell reports its own file; after it the first one must be shown again
+    inner send-keys -t demo -l "KUBECONFIG=$kube/first $shell ${options[*]} -i"
+    inner send-keys -t demo Enter
+    inner send-keys -t demo -l ". '$root/tmux/pane-kubeconfig.sh'"
+    inner send-keys -t demo Enter
+    check "$shell: a nested shell reports its KUBECONFIG" shows ' k8s first'
+    inner send-keys -t demo -l exit
+    inner send-keys -t demo Enter
+    check "$shell: the outer shell reports it again" shows ' k8s second'
     inner send-keys -t demo -l "(exit 3)"
     inner send-keys -t demo Enter
     inner send-keys -t demo -l "echo \"code=\$?\" >'$work/code.$shell'"
     inner send-keys -t demo Enter
-    sleep 1
+    for _ in {1..50}; do
+      [[ -s $work/code.$shell ]] && break
+      sleep 0.2
+    done
     equal "$shell: the exit code is kept" 'code=3' "$(cat "$work/code.$shell")"
     inner set-option -pu -t demo @kubeconfig
   done

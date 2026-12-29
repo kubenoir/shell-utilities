@@ -3,13 +3,11 @@
 # in this pane uses. Source this file at the end of ~/.bashrc or ~/.zshrc.
 # SPDX-License-Identifier: MIT
 
-# Runs before each prompt, but calls tmux only when the value has changed
+# Runs before each prompt. It does not remember the last value, because a nested shell in
+# the same pane may have reported another one since; the call takes a few milliseconds.
 _kubenoir_kubeconfig() {
-  local code=$? value=${KUBECONFIG:-$HOME/.kube/config}
-  if [ "$value" != "${_kubenoir_kubeconfig_last-}" ] &&
-    tmux set-option -p -t "$TMUX_PANE" @kubeconfig "$value" 2>/dev/null; then
-    _kubenoir_kubeconfig_last=$value
-  fi
+  local code=$?
+  tmux set-option -p -t "$TMUX_PANE" @kubeconfig "${KUBECONFIG:-$HOME/.kube/config}" 2>/dev/null
   # The prompt may still want to show the exit code of the last command
   return "$code"
 }
