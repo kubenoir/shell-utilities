@@ -1,0 +1,42 @@
+" kubenoir: Vim as a light IDE for DevOps work. Needs Vim 9.1 or newer with the +vim9script feature.
+" vim.tiny and older versions get only the first part.
+" SPDX-License-Identifier: MIT
+
+set nocompatible
+" Files must not be able to configure the editor
+set nomodeline
+set noexrc
+set backspace=indent,eol,start
+set number
+set scrolloff=4
+set nowrap
+set ignorecase
+set smartcase
+set incsearch
+set expandtab
+set shiftwidth=2
+set softtabstop=2
+set autoindent
+set nobackup
+set hidden
+set confirm
+set laststatus=2
+
+" vim.tiny has no expressions and skips everything between if and endif
+if 1
+  let g:kubenoir_root = fnamemodify(resolve(expand('<sfile>:p')), ':h')
+  " Plugins, undo files and indexes live here, so the configuration itself stays unchanged
+  let g:kubenoir_data = empty($KUBENOIR_VIM_DATA)
+        \ ? (empty($XDG_DATA_HOME) ? $HOME . '/.local/share' : $XDG_DATA_HOME) . '/kubenoir-vim'
+        \ : $KUBENOIR_VIM_DATA
+  if index(split(&runtimepath, ','), g:kubenoir_root) < 0
+    let &runtimepath = g:kubenoir_root . ',' . &runtimepath
+  endif
+  let &packpath = g:kubenoir_data . ',' . &packpath
+
+  runtime ide/options.vim
+  runtime ide/keymaps.vim
+  if has('vim9script') && v:version >= 901
+    runtime ide/plugins.vim
+  endif
+endif
