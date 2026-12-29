@@ -2,6 +2,149 @@
 
 # TODO: Currently, this is hardcoded. Ideally, this should be rewritten to be configurable.
 
+# Environment indicators: AWS profile, Kubernetes context and Terraform workspace.
+# They are optional: without them the prompt is the same as before. Bash 4 or newer is needed.
+# Names from outside are never evaluated: unusual characters are replaced, and PS1 contains
+# only a reference to the variable with the name, never the name itself.
+#
+# Settings, read before every prompt:
+#   KUBENOIR_PROMPT_ENV=0        hide all indicators
+#   KUBENOIR_PROMPT_AWS=0        hide the AWS profile
+#   KUBENOIR_PROMPT_KUBE=0|1     never / always show the Kubernetes context; by default it is
+#                                shown if it is production or if KUBECONFIG is set
+#   KUBENOIR_PROMPT_TF=0         hide the Terraform workspace
+#   KUBENOIR_PROMPT_PROD="..."   words that mean production, default: prod production prd live
+
+# Makes a harmless, printable string of $1. Puts the result into REPLY.
+_ps1_clean() {
+  local rest
+  REPLY=${1:0:512}
+  # Colour and cursor sequences
+  while [[ $REPLY == *$'\e['* ]]; do
+    rest=${REPLY#*$'\e['}
+    rest=${rest#"${rest%%[[:alpha:]]*}"}
+    REPLY=${REPLY%%$'\e['*}${rest#?}
+  done
+  REPLY=${REPLY//[[:cntrl:]]/}
+  REPLY=${REPLY//[^[:alnum:] ._:\/@+=,-]/?}
+}
+
+# Succeeds if the name $1 contains a production word as a separate word part.
+# A digit also separates words (prod1); "non", "pre" and "not" before the word negate it.
+_ps1_is_production() {
+  local name=" ${1,,} " rest before word words
+  words=${KUBENOIR_PROMPT_PROD:-prod production prd live}
+  words="${words,,} "
+  while [[ $words == *[[:space:],\|]* ]]; do
+    word=${words%%[[:space:],\|]*}
+    words=${words#*[[:space:],\|]}
+    [[ -n $word ]] || continue
+    rest=$name
+    while [[ $rest == *[![:alpha:]]"$word"[![:alpha:]]* ]]; do
+      before=${rest%%[![:alpha:]]"$word"[![:alpha:]]*}
+      rest=${rest#"$before"?"$word"}
+      before=${before%"${before##*[[:alpha:]]}"}
+      case " $before" in
+        *[![:alpha:]]non | *[![:alpha:]]pre | *[![:alpha:]]not) ;;
+        *) return 0 ;;
+      esac
+    done
+  done
+  return 1
+}
+
+# Puts the current context of kubectl into REPLY, without starting kubectl.
+# Like kubectl, uses the first file of KUBECONFIG that sets it. No other line is kept.
+_ps1_kube_context() {
+  local files=${KUBECONFIG:-${HOME-}/.kube/config}: file line xtrace=
+  # The file contains credentials, do not trace them
+  if [[ $- == *x* ]]; then
+    { set +x; } 2>/dev/null
+    xtrace=1
+  fi
+  REPLY=
+  while [[ -z $REPLY && $files == *:* ]]; do
+    file=${files%%:*}
+    files=${files#*:}
+    # Only a regular file, reading a pipe could block the prompt
+    [[ -f $file && -r $file ]] || continue
+    while IFS= read -r line || [[ -n $line ]]; do
+      if [[ $line == current-context:* ]]; then
+        REPLY=${line#current-context:}
+        break
+      fi
+    done 2>/dev/null < "$file"
+    line=
+    REPLY=${REPLY#"${REPLY%%[![:space:]]*}"}
+    case $REPLY in
+      \"*) REPLY=${REPLY#\"} REPLY=${REPLY%%\"*} ;;
+      \'*) REPLY=${REPLY#\'} REPLY=${REPLY%%\'*} ;;
+      \#*) REPLY= ;;
+      *) REPLY=${REPLY%%[[:space:]]#*} REPLY=${REPLY%"${REPLY##*[![:space:]]}"} ;;
+    esac
+    [[ $REPLY != null && $REPLY != '~' ]] || REPLY=
+  done
+  if [[ -n $xtrace ]]; then
+    set -x
+  fi
+}
+
+# Puts the Terraform or OpenTofu workspace into REPLY, nothing for the default one.
+_ps1_terraform_workspace() {
+  local file=${TF_DATA_DIR:-.terraform}/environment
+  REPLY=${TF_WORKSPACE-}
+  if [[ -z $REPLY && -f $file && -r $file ]]; then
+    IFS= read -r REPLY 2>/dev/null < "$file" || :
+    REPLY=${REPLY#"${REPLY%%[![:space:]]*}"}
+    REPLY=${REPLY%"${REPLY##*[![:space:]]}"}
+  fi
+  [[ $REPLY != default ]] || REPLY=
+}
+
+# Appends an indicator to $ENV_SEGMENTS of the caller: label, name, variable that will hold the name.
+# With "production" as the 4th argument other environments are not shown.
+_ps1_indicator() {
+  local REPLY bg=236 fg=158
+  [[ -n $2 ]] || return 0
+  _ps1_clean "$2"
+  # Amazon EKS: the name of the cluster is enough, without the account ID
+  [[ $REPLY != arn:*:cluster/?* ]] || REPLY=${REPLY##*:cluster/}
+  if _ps1_is_production "$REPLY"; then
+    bg=203 fg=16
+  elif [[ ${4-} == production ]]; then
+    return 0
+  fi
+  (( ${#REPLY} <= 32 )) || REPLY="${REPLY:0:14}...${REPLY: -15}"
+  printf -v "$3" '%s' "${REPLY:-?}"
+  if [[ $ENV_BG == "$bg" ]]; then
+    ENV_SEGMENTS+=""
+  else
+    ENV_SEGMENTS+="\[\e[48;5;${bg}m\]\[\e[38;5;${ENV_BG}m\]"
+  fi
+  ENV_SEGMENTS+="\[\e[38;5;${fg}m\] $1:\$$3 "
+  ENV_BG=$bg
+}
+
+# Sets $ENV_SEGMENTS and $ENV_BG of the caller.
+_ps1_environment() {
+  local REPLY kube=
+  (( BASH_VERSINFO[0] >= 4 )) || return 0
+  [[ ${KUBENOIR_PROMPT_ENV-} != 0 ]] || return 0
+
+  if [[ ${KUBENOIR_PROMPT_AWS-} != 0 ]]; then
+    _ps1_indicator aws "${AWS_VAULT:-${AWS_PROFILE:-${AWS_DEFAULT_PROFILE-}}}" _ps1_aws
+  fi
+  if [[ ${KUBENOIR_PROMPT_KUBE-} != 0 ]]; then
+    [[ ${KUBENOIR_PROMPT_KUBE-} == 1 || -n ${KUBECONFIG-} ]] || kube=production
+    _ps1_kube_context
+    _ps1_indicator k8s "$REPLY" _ps1_kube "$kube"
+  fi
+  if [[ ${KUBENOIR_PROMPT_TF-} != 0 ]]; then
+    _ps1_terraform_workspace
+    _ps1_indicator tf "$REPLY" _ps1_terraform
+  fi
+}
+
 function ps1_powerline {
   RETCODE=$? # save return code
   NUM_JOBS=$(jobs -rp | wc -l)
@@ -40,6 +183,13 @@ function ps1_powerline {
     BLUE_END_JOBS="\[\e[48;5;160m\]\[\e[38;5;24m\]\[\e[38;5;255m\]  \[\e[48;5;93m\]\[\e[38;5;160m\]"
     BLUE_END_ALT="\[\e[48;5;160m\]\[\e[38;5;24m\]\[\e[38;5;255m\]  \[\e[48;5;234m\]\[\e[38;5;160m\]"
     BLUE_END_RET="\[\e[48;5;160m\]\[\e[38;5;24m\]\[\e[38;5;255m\]  "
+  fi
+
+  # The environment indicators come between the host and the directory
+  local ENV_SEGMENTS="" ENV_BG=22
+  _ps1_environment
+  if [ -n "$ENV_SEGMENTS" ]; then
+    GREEN_END="$ENV_SEGMENTS\[\e[48;5;24m\]\[\e[38;5;${ENV_BG}m\]"
   fi
 
   if [ -z "$GIT_BRANCH" ]; then

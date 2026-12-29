@@ -28,7 +28,7 @@ Kisebb, egymástól független shell-segédeszközök gyűjteménye: VPN-segéds
 | `vim` | Vim 9.1 vagy újabb, Git, `fzf`; a nyelvi eszközök közösek a Neovimmel | [Telepítés és alapparancsok](VIM-NVIM.md), [README](vim/README.md) |
 | `vim-common` | Vim 9 vagy Neovim, 256 színű vagy true color terminál | [README](vim-common/README.md) |
 
-Mindkét prompt az időt, a gép nevét, az aktuális mappát, a futó háttérfolyamatok számát, a Git-ág állapotát és a hibás parancs kilépési kódját mutatja.
+Mindkét prompt az időt, a gép nevét, az aktív AWS-profilt, Kubernetes-környezetet és Terraform-workspace-t (az éles pirossal), az aktuális mappát, a futó háttérfolyamatok számát, a Git-ág állapotát és a hibás parancs kilépési kódját mutatja.
 
 ## Korlátok és biztonság
 
@@ -39,9 +39,10 @@ Mindkét prompt az időt, a gép nevét, az aktuális mappát, a futó háttérf
 - **nvim, vim:** a nyelvi szerverek és az ellenőrzők a megnyitott projekt kódját is futtathatják (például a Gradle build szkriptjeit). Nem megbízható projektet a `KUBENOIR_SAFE=1` környezeti változóval nyiss meg.
 - **nvim, vim:** a titkokat tartalmazó fájlokról (például `*.tfvars`, `.env`, `*.pem`) nem készül swap-, undo- és biztonsági másolat. A felismerés a fájlnév alapján történik, ezért ellenőrizd, hogy a listában a te fájljaid is benne vannak-e.
 - **nvim, vim:** bővítményt és eszközt csak külön parancsra töltenek le (`:IdeInstall`, `:IdeTools`). A YAML- és JSON-sémák viszont a fájl megnyitásakor, automatikusan töltődnek le az internetről.
-- **prompt-bash, prompt-zsh:** a színek és az elrendezés a fájlokba vannak írva, külön beállítás nincs. A Linux szöveges konzolján (`TERM=linux`) a prompt nem kapcsol be.
+- **prompt-bash, prompt-zsh:** a színek és az elrendezés a fájlokba vannak írva. A környezetjelzők ki- és bekapcsolhatók, és az éles környezetet jelentő szavak is megadhatók a `KUBENOIR_PROMPT_*` változókkal, lásd a [bash](prompt-bash/README.md#environment-indicators)- és a [zsh](prompt-zsh/README.md#environment-indicators)-változat leírását. A Linux szöveges konzolján (`TERM=linux`) a prompt nem kapcsol be.
+- **prompt-bash, prompt-zsh:** az éles környezet piros jelzése csak a név alapján működő vizuális segítség, nem védelem: egyetlen parancsot sem állít meg, és a más nevű éles környezetet nem ismeri fel. A parancssorban megadott `--profile` és `--context` sem látszik benne.
 
-A repóban nincs CI, a szkripteket semmi sem ellenőrzi automatikusan.
+A repóban nincs CI, a szkripteket semmi sem ellenőrzi automatikusan. A két prompt tesztje kézzel futtatható: `tests/prompt.sh` (bash 4.4 vagy újabb, zsh és Git kell hozzá).
 
 ## Licenc
 
