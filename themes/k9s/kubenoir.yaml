@@ -1,0 +1,125 @@
+# kubenoir: dark skin for k9s with the colours of www.bereslaszlo.hu
+# SPDX-License-Identifier: MIT
+page: &page "#0b0f14"
+raised: &raised "#1a222c"
+selection: &selection "#183a36"
+text: &text "#e8edf2"
+mist: &mist "#b2bcc7"
+muted: &muted "#7c8b9c"
+dim: &dim "#5c6b7c"
+teal: &teal "#36d399"
+mint: &mint "#b5f5de"
+amber: &amber "#ff9f1c"
+sand: &sand "#ffc46b"
+coral: &coral "#ff5c5c"
+sky: &sky "#8fbbe8"
+ink: &ink "#031310"
+
+k9s:
+  body:
+    fgColor: *text
+    bgColor: *page
+    logoColor: *teal
+    logoColorMsg: *text
+    logoColorInfo: *teal
+    logoColorWarn: *amber
+    logoColorError: *coral
+  prompt:
+    fgColor: *text
+    bgColor: *page
+    suggestColor: *muted
+    border:
+      command: *amber
+      default: *teal
+  info:
+    fgColor: *text
+    sectionColor: *muted
+    cpuColor: *teal
+    memColor: *sky
+    k9sRevColor: *amber
+  help:
+    fgColor: *text
+    bgColor: *page
+    sectionColor: *teal
+    keyColor: *amber
+    numKeyColor: *sand
+  dialog:
+    fgColor: *text
+    bgColor: *raised
+    buttonFgColor: *text
+    buttonBgColor: *selection
+    buttonFocusFgColor: *ink
+    buttonFocusBgColor: *teal
+    labelFgColor: *amber
+    fieldFgColor: *text
+  frame:
+    border:
+      fgColor: *dim
+      focusColor: *teal
+    menu:
+      fgStyle: normal
+      fgColor: *mist
+      keyColor: *amber
+      numKeyColor: *sand
+    crumbs:
+      fgColor: *ink
+      bgColor: *muted
+      activeColor: *teal
+    status:
+      newColor: *sky
+      modifyColor: *sand
+      addColor: *teal
+      pendingColor: *amber
+      errorColor: *coral
+      highlightColor: *mint
+      killColor: *muted
+      completedColor: *muted
+    title:
+      fgColor: *teal
+      bgColor: *page
+      highlightColor: *amber
+      counterColor: *sand
+      filterColor: *mint
+  views:
+    table:
+      fgColor: *text
+      bgColor: *page
+      cursorFgColor: *ink
+      cursorBgColor: *teal
+      markColor: *amber
+      header:
+        fgColor: *muted
+        bgColor: *page
+        sorterColor: *amber
+    xray:
+      fgColor: *text
+      bgColor: *page
+      cursorColor: *teal
+      cursorTextColor: *ink
+      graphicColor: *dim
+    yaml:
+      keyColor: *teal
+      colonColor: *mist
+      valueColor: *mint
+    picker:
+      mainColor: *text
+      focusColor: *teal
+      shortcutColor: *amber
+    logs:
+      fgColor: *text
+      bgColor: *page
+      indicator:
+        fgColor: *mist
+        bgColor: *page
+        toggleOnColor: *teal
+        toggleOffColor: *muted
+    charts:
+      bgColor: *page
+      dialBgColor: *page
+      chartBgColor: *page
+      defaultDialColors:
+        - *teal
+        - *coral
+      defaultChartColors:
+        - *teal
+        - *coral

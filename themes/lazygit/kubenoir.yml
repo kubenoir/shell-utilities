@@ -1,0 +1,30 @@
+# kubenoir: dark theme for lazygit with the colours of www.bereslaszlo.hu
+# SPDX-License-Identifier: MIT
+gui:
+  theme:
+    activeBorderColor:
+      - "#36d399"
+      - bold
+    inactiveBorderColor:
+      - "#5c6b7c"
+    searchingActiveBorderColor:
+      - "#ff9f1c"
+      - bold
+    optionsTextColor:
+      - "#ff9f1c"
+    selectedLineBgColor:
+      - "#183a36"
+    inactiveViewSelectedLineBgColor:
+      - "#1a222c"
+    cherryPickedCommitFgColor:
+      - "#031310"
+    cherryPickedCommitBgColor:
+      - "#ffc46b"
+    markedBaseCommitFgColor:
+      - "#031310"
+    markedBaseCommitBgColor:
+      - "#ff9f1c"
+    unstagedChangesColor:
+      - "#ff5c5c"
+    defaultFgColor:
+      - "#e8edf2"

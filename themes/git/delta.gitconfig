@@ -1,0 +1,32 @@
+# kubenoir: optional feature for the pager delta. This file only defines the feature;
+# delta must be installed, and the README shows how to turn it on.
+# The syntax theme is the one in ../bat; delta reads the theme cache of bat.
+# SPDX-License-Identifier: MIT
+[delta "kubenoir"]
+	dark = true
+	syntax-theme = kubenoir
+	minus-style = syntax "#331c22"
+	minus-emph-style = "#031310" "#ff5c5c"
+	plus-style = syntax "#0e2722"
+	plus-emph-style = "#031310" "#36d399"
+	zero-style = syntax
+	whitespace-error-style = "#031310" "#ff5c5c"
+	commit-style = "#ff9f1c" bold
+	file-style = "#36d399" bold
+	file-decoration-style = "#5c6b7c" ul
+	hunk-header-style = file line-number syntax
+	hunk-header-file-style = "#8fbbe8"
+	hunk-header-line-number-style = "#ffc46b"
+	hunk-header-decoration-style = "#5c6b7c" box
+	line-numbers-minus-style = "#ff5c5c"
+	line-numbers-plus-style = "#36d399"
+	line-numbers-zero-style = "#7c8b9c"
+	line-numbers-left-style = "#5c6b7c"
+	line-numbers-right-style = "#5c6b7c"
+	blame-palette = "#0b0f14" "#121820" "#1a222c"
+	inline-hint-style = "#7c8b9c"
+	grep-file-style = "#8fbbe8"
+	grep-line-number-style = "#7c8b9c"
+	grep-match-word-style = "#031310" "#ffc46b"
+	grep-match-line-style = syntax
+	grep-context-line-style = syntax

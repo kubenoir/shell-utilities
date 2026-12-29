@@ -1,0 +1,46 @@
+# kubenoir: colours of git diff, status, branch and log, after www.bereslaszlo.hu
+# Include this file, see the README. Needs a terminal with true colour.
+# SPDX-License-Identifier: MIT
+[color "diff"]
+	meta = "#7c8b9c"
+	frag = "#ffc46b"
+	func = "#8fbbe8"
+	context = "#e8edf2"
+	old = "#ff5c5c" "#331c22"
+	new = "#36d399" "#0e2722"
+	oldMoved = "#ffc46b" "#331c22"
+	newMoved = "#8fbbe8" "#0e2722"
+	commit = "#ff9f1c"
+	whitespace = "#031310" "#ff5c5c"
+[color "status"]
+	header = "#7c8b9c"
+	added = "#36d399"
+	changed = "#ff9f1c"
+	untracked = "#8fbbe8"
+	unmerged = "#ff5c5c" bold
+	branch = "#36d399" bold
+	nobranch = "#ff5c5c" bold
+	localBranch = "#36d399"
+	remoteBranch = "#8fbbe8"
+[color "branch"]
+	current = "#36d399" bold
+	local = "#e8edf2"
+	remote = "#8fbbe8"
+	upstream = "#7c8b9c"
+	plain = "#e8edf2"
+[color "decorate"]
+	HEAD = "#36d399" bold
+	branch = "#36d399"
+	remoteBranch = "#8fbbe8"
+	tag = "#ffc46b"
+	stash = "#ff9f1c"
+[color "grep"]
+	filename = "#8fbbe8"
+	lineNumber = "#7c8b9c"
+	separator = "#7c8b9c"
+	match = "#031310" "#ffc46b"
+[color "interactive"]
+	header = "#36d399" bold
+	prompt = "#ff9f1c"
+	help = "#7c8b9c"
+	error = "#ff5c5c"
