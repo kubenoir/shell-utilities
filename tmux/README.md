@@ -69,9 +69,9 @@ With the mouse on, hold `Shift` to select text with the terminal instead of tmux
 
 ## Kubernetes context
 
-The script reads only the `current-context` line, by the rule of `kubectl`: `KUBECONFIG` can be a list, and the first file that sets the value wins; without `KUBECONFIG` it is `~/.kube/config`. It never contacts a cluster.
+The script reads only the `current-context` line, by the rule of `kubectl`: `KUBECONFIG` can be a list, and the first file that sets the value wins; without `KUBECONFIG` it is `~/.kube/config`. If a file was chosen but gives no context, the status line shows `?`. It never contacts a cluster.
 
-A context counts as production if a part of its name is `prod`, `production`, `prd` or `live`, also with a number (`prod2`). `product`, `nonprod`, `preprod` and `acmeprod` do not count, nor does a word after `non`, `pre` or `not` (`non-prod`). This is the rule of the prompts in this repository too. For other words, set the whole list before the line that loads the theme:
+A context counts as production if a part of its name is `prod`, `production`, `prd` or `live`, also with a number (`prod2`). `product`, `nonprod`, `preprod` and `acmeprod` do not count, nor does a word after `non`, `pre` or `not` (`non-prod`). The whole context is compared, also if only a part of it is shown. This is the rule of the prompts in this repository too. For other words, set the whole list before the line that loads the theme:
 
 ```tmux
 set -g @kubenoir_production "prod production prd live main"
@@ -109,6 +109,7 @@ The colours disappear when the tmux server is restarted.
 
 - The red colour is a reminder, not a protection. It does not see `kubectl --context`, and it follows changes within about five seconds.
 - Only kubeconfig files in YAML are read, not in JSON.
-- Branch and context names come from outside. In the status line everything except letters, digits and `. _ / @ : + = -` becomes `_`, also accented letters, and long names lose their middle. For an EKS ARN only the name of the cluster is shown.
+- Branch and context names come from outside. In the status line everything except letters, digits and `. _ / @ : + = - * ?` becomes `_`, also accented letters, and long names lose their middle. For an EKS ARN only the name of the cluster is shown, and `***` stands for the 12 digits of an AWS account ID.
+- Git is only asked for the branch, which starts no program of the repository, and it is stopped after one second if the `timeout` command exists (GNU coreutils; macOS does not have it by default).
 - In terminals narrower than 80 columns the time is hidden.
 - `xterm-256color` terminals are treated as true colour. If yours is not, delete the `terminal-features` line.
