@@ -1,6 +1,6 @@
 # shell-utilities
 
-Kisebb, egymástól független shell-segédeszközök gyűjteménye: VPN-segédszkript, Linux virtuális gép Androidon, színes prompt bash-hez és zsh-hoz, valamint Midnight Commander-téma.
+Kisebb, egymástól független shell-segédeszközök gyűjteménye: VPN-segédszkript, Linux virtuális gép Androidon, színes prompt bash-hez és zsh-hoz, Midnight Commander-téma, valamint DevOps-munkára beállított Vim és Neovim.
 
 ## Tartalom
 
@@ -9,8 +9,11 @@ Kisebb, egymástól független shell-segédeszközök gyűjteménye: VPN-segéds
 | [csd-wrapper](csd-wrapper/) | Segédszkript az OpenConnecthez olyan Cisco AnyConnect VPN-ekhez, amelyek CSD (hostscan) ellenőrzést kérnek |
 | [linux-on-android](linux-on-android/) | Alpine Linux telepítése QEMU virtuális gépbe Androidon, a Termux alkalmazásban, benne igény szerint Dockerrel |
 | [mc-skin](mc-skin/) | Sötét Midnight Commander-téma a [www.bereslaszlo.hu](https://www.bereslaszlo.hu) színeivel, true color és 256 színű változatban |
+| [nvim](nvim/) | Neovim fejlesztőkörnyezetként DevOps-munkához: kiegészítés, hibajelzés, formázás, Git, hibakeresés, a `kubenoir` színtémával |
 | [powershell-for-bash](powershell-for-bash/) | Powerline stílusú bash-prompt, külön változatban a saját és a root felhasználónak; a neve ellenére nem kell hozzá PowerShell |
 | [powershell-for-zsh](powershell-for-zsh/) | Ugyanez a prompt zsh-hoz; egyetlen fájl, amely magától felismeri a rootot |
+| [vim](vim/) | Ugyanez Vimhez, könnyebb változatban, azonos billentyűkkel |
+| [vim-common](vim-common/) | A két szerkesztő közös fájljai: a `kubenoir` színtéma, az állapotsor, a fájltípusok és a kódrészletek; a színtéma önállóan is telepíthető |
 
 ## Használat
 
@@ -19,8 +22,11 @@ Kisebb, egymástól független shell-segédeszközök gyűjteménye: VPN-segéds
 | `csd-wrapper` | Linux, bash, OpenConnect, `curl`, `gunzip` | [README](csd-wrapper/README.md) |
 | `linux-on-android` | 64 bites Android, Termux, internetkapcsolat; a virtuális gép alapesetben 1 GB memóriát és legfeljebb 8 GB tárhelyet használ | [README](linux-on-android/README.md) |
 | `mc-skin` | Midnight Commander, 256 színű vagy true color terminál | [README](mc-skin/README.md) |
+| `nvim` | Neovim 0.12 vagy újabb, Git, C-fordító, npm, Java 21 vagy újabb, kb. 1,5 GB tárhely | [README](nvim/README.md) |
 | `powershell-for-bash` | bash, Git a `__git_ps1` függvénnyel, Powerline-jeleket tartalmazó betűkészlet | [README](powershell-for-bash/README.md) |
 | `powershell-for-zsh` | zsh, Git, Powerline-jeleket tartalmazó betűkészlet | [README](powershell-for-zsh/README.md) |
+| `vim` | Vim 9.1 vagy újabb, Git, `fzf`; a nyelvi eszközök közösek a Neovimmel | [README](vim/README.md) |
+| `vim-common` | Vim 9 vagy Neovim, 256 színű vagy true color terminál | [README](vim-common/README.md) |
 
 Mindkét prompt az időt, a gép nevét, az aktuális mappát, a futó háttérfolyamatok számát, a Git-ág állapotát és a hibás parancs kilépési kódját mutatja.
 
@@ -30,6 +36,9 @@ Mindkét prompt az időt, a gép nevét, az aktuális mappát, a futó háttérf
 - **linux-on-android:** a telefonon a QEMU szoftveresen emulálja az x86_64-es processzort, ezért a virtuális gép lassú.
 - **linux-on-android:** az SSH-port csak a `127.0.0.1` címen érhető el, és SSH-n a `root` csak kulccsal léphet be. A telepítő az üres `root` jelszót is elfogadja, ezért adj meg erős jelszót. A kulcson nincs jelszó, ezért a virtuális gép mappáját ne tedd megosztott tárhelyre.
 - **mc-skin:** a true color változathoz a `COLORTERM` változó értéke `truecolor` vagy `24bit` legyen, különben az mc hibát jelez, és az alapértelmezett témát tölti be. Világos változat nincs.
+- **nvim, vim:** a nyelvi szerverek és az ellenőrzők a megnyitott projekt kódját is futtathatják (például a Gradle build szkriptjeit). Nem megbízható projektet a `KUBENOIR_SAFE=1` környezeti változóval nyiss meg.
+- **nvim, vim:** a titkokat tartalmazó fájlokról (például `*.tfvars`, `.env`, `*.pem`) nem készül swap-, undo- és biztonsági másolat. A felismerés a fájlnév alapján történik, ezért ellenőrizd, hogy a listában a te fájljaid is benne vannak-e.
+- **nvim, vim:** bővítményt és eszközt csak külön parancsra töltenek le (`:IdeInstall`, `:IdeTools`). A YAML- és JSON-sémák viszont a fájl megnyitásakor, automatikusan töltődnek le az internetről.
 - **powershell-for-bash, powershell-for-zsh:** a színek és az elrendezés a fájlokba vannak írva, külön beállítás nincs. A Linux szöveges konzolján (`TERM=linux`) a prompt nem kapcsol be.
 
 A repóban nincs CI, a szkripteket semmi sem ellenőrzi automatikusan.
