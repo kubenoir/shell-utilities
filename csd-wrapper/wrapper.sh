@@ -13,6 +13,8 @@
 #   - based on trojans/csd-wrapper.sh of OpenConnect v8.20:
 #     https://gitlab.com/openconnect/openconnect/-/blob/v8.20/trojans/csd-wrapper.sh
 #   - gz fallback: a changed download URL did not work, it is the upstream one again
+#   - HTTP errors: use curl -f so that error pages are not saved as binaries,
+#     and rm -f for the empty file, which may not exist in this case
 #
 # SPDX-License-Identifier: LGPL-2.1-only
 # The full license text is in the LICENSE file of this directory.
@@ -116,19 +118,19 @@ while read HASHTYPE FILE EQU HASHVAL; do
 	echo "Downloading: $FILE"
 	TMPFILE="${PATHNAME}.tmp"
 
-        curl $PINNEDPUBKEY -s "${URL}/sdesktop/hostscan/$ARCH/$FILE" -o "${TMPFILE}"
+        curl $PINNEDPUBKEY -sf "${URL}/sdesktop/hostscan/$ARCH/$FILE" -o "${TMPFILE}"
 
         # some files are in gz (don't understand logic here)
         if [[ ! -f "${TMPFILE}" || ! -s "${TMPFILE}" ]]
         then
             # remove 0 size files
             if [[ ! -s ${TMPFILE} ]]; then
-                rm ${TMPFILE}
+                rm -f "${TMPFILE}"
             fi
 
             echo "Failure on $FILE, trying gz"
             FILE_GZ="${FILE}.gz"
-            curl $PINNEDPUBKEY -s "${URL}/sdesktop/hostscan/$ARCH/$FILE_GZ" -o "${TMPFILE}.gz" &&
+            curl $PINNEDPUBKEY -sf "${URL}/sdesktop/hostscan/$ARCH/$FILE_GZ" -o "${TMPFILE}.gz" &&
 		gunzip --verbose --decompress "${TMPFILE}.gz"
         fi
 
