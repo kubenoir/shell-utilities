@@ -157,8 +157,6 @@ function ps1_powerline {
   local GREEN_END="\[\e[48;5;24m\]\[\e[38;5;22m\]"
 
   local ORANGE="\[\e[48;5;234m\]\[\e[38;5;255m\]"
-  local ORANGE_END="\[\e[48;5;234m\]\[\e[38;5;234m\]"
-  local ORANGE_RET_END="\[\e[48;5;160m\]\[\e[38;5;234m\]" # when next segment is prompt with return code
 
   local BLUE="\[\e[48;5;24m\]\[\e[38;5;255m\]"
   local BLUE_END="\[\e[48;5;234m\]\[\e[38;5;24m\]"           # when next segment is git
@@ -213,9 +211,10 @@ function ps1_powerline {
     fi
   else
     # Is a git repo
-    local NUM_MODIFIED=$(git diff --name-only --diff-filter=M | wc -l)
-    local NUM_STAGED=$(git diff --staged --name-only --diff-filter=AM | wc -l)
-    local NUM_CONFLICT=$(git diff --name-only --diff-filter=U | wc -l)
+    local NUM_MODIFIED NUM_STAGED NUM_CONFLICT
+    NUM_MODIFIED=$(git diff --name-only --diff-filter=M | wc -l)
+    NUM_STAGED=$(git diff --staged --name-only --diff-filter=AM | wc -l)
+    NUM_CONFLICT=$(git diff --name-only --diff-filter=U | wc -l)
     local GIT_STATUS="\[\e[48;5;255m\]\[\e[38;5;234m\]\[\e[38;5;24m\] ✚$NUM_MODIFIED \[\e[38;5;234m\]\[\e[38;5;22m\] ✔$NUM_STAGED \[\e[38;5;234m\]\[\e[38;5;9m\] ✘$NUM_CONFLICT "
     if [ "$RETCODE" -eq 0 ]; then
       GIT_STATUS+="\[\e[38;5;255m\]\[\e[48;5;234m\]"
